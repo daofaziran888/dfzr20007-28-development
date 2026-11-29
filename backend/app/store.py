@@ -8,18 +8,39 @@ from typing import Any
 
 from app.seed import SEED_ROWS
 
+# 人工采样、正式样本、站点回执和复核任务属于跨模块工作流，
+# 不计入 18 个登记类业务模块，单独放在辅助表里，避免污染模块清单与概览统计。
+AUX_TABLES = (
+    "manual_commission",
+    "sample_result",
+    "station_receipt",
+    "recheck_task",
+    "sampling_event",
+)
+
 
 class Store:
     def __init__(self) -> None:
         self._tables: dict[str, list[dict[str, Any]]] = {
             name: [dict(row) for row in rows] for name, rows in SEED_ROWS.items()
         }
+        self._aux: dict[str, list[dict[str, Any]]] = {name: [] for name in AUX_TABLES}
 
     def module_names(self) -> list[str]:
         return sorted(self._tables)
 
     def rows(self, module: str) -> list[dict[str, Any]]:
         return self._tables.setdefault(module, [])
+
+    def aux_rows(self, table: str) -> list[dict[str, Any]]:
+        """辅助工作流表：人工委托、样本结果、回执、复核任务与审计事件。"""
+        return self._aux.setdefault(table, [])
+
+    def aux_find(self, table: str, entry_id: int) -> dict[str, Any] | None:
+        for row in self.aux_rows(table):
+            if int(row.get("id", 0)) == entry_id:
+                return row
+        return None
 
     def find(self, module: str, entry_id: int) -> dict[str, Any] | None:
         for row in self.rows(module):

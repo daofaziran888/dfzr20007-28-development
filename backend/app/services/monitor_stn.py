@@ -1,7 +1,10 @@
-"""__NAME__领域服务：字段、状态和动作来自业务配置，数据处理骨架由基类复用。"""
+"""监测站点领域服务：登记之外，额外提供按河段判断空态的能力。"""
 from __future__ import annotations
 
+from typing import Any
+
 from app.services.base import BaseModuleService
+from app.services.manual_sampling import station_availability
 
 
 class MonitorStnService(BaseModuleService):
@@ -13,3 +16,7 @@ class MonitorStnService(BaseModuleService):
     STATUS_ORDER = ["草稿", "待确认", "已确认", "已撤回"]
     ACTION_RULES = {"登记站点": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"}
     NEGATIVE_ACTIONS = []
+
+    def segment_state(self, segment: str) -> dict[str, Any]:
+        """站点模块层面的空态：设备掉线不能当作没有站点。"""
+        return station_availability(segment)

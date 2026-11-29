@@ -16,7 +16,9 @@
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
 │   ├── app/routers/resource.py  通用查询/导出/登记/动作接口
+│   ├── app/routers/manual_sampling.py  人工采样工作流接口
 │   ├── app/services/<key>.py    每个模块独立领域逻辑
+│   ├── app/services/manual_sampling.py  空态、人工委托、正式来源与复核交接
 │   ├── app/services/base.py     共享服务骨架
 │   └── app/store.py          内存数据仓库与示例数据
 ├── .gitignore
@@ -68,6 +70,28 @@ npm run dev
 | 湿地保护 | `wetland` | 湿地档案 | 湿地名称、湿地面积、保护等级 |
 | 执法案件 | `justice_case` | 案件卷宗 | 案由描述、当事人、处罚依据 |
 | 公众举报 | `public_report` | 举报记录 | 举报内容、举报人联系、受理日期 |
+
+## 人工采样工作流
+
+监测站点掉线时，当前河段进入“无可用设备”空态；覆盖范围外的在线设备不会把河段
+从空态里拉出来。空态原因区分 **设备掉线** 与 **无站点**，回执也会按这两种情况
+分别退回。工作流接口在 `/api/biz/manual-sampling`，主要环节：
+
+| 环节 | 接口 | 说明 |
+| --- | --- | --- |
+| 空态 | `GET /station-availability?segment=西河` | 返回状态、空态原因与覆盖站点 |
+| 登记委托 | `POST /commissions` | 检测员取得人工采样委托，仅空态河段可登记 |
+| 接单 | `POST /commissions/{id}/accept` | 记录人工委托真正的开始时间 |
+| 送检 | `POST /commissions/{id}/deliver` | 人工瓶送抵实验室，收下现场值 |
+| 接收 | `POST /commissions/{id}/consume` | 水质检测写入现场值，并提示本时段是否要确认来源 |
+| 站点上报 | `POST /station-results` | 设备恢复后上报；回执区分设备掉线、覆盖范围外、无站点 |
+| 确认来源 | `POST /results/{id}/adopt` | 同河段同时段仅一份正式结果，其余合格结果转独立参考 |
+| 复核 | `POST /results/{id}/recheck` | 按正式来源发起，查是否沿人工委托出船与备用瓶保管 |
+| 回执退回 | `POST /receipts/{id}/return` | 保留原委托、最初读数，并给出续测接手人 |
+| 事后追溯 | `GET /trace?segment=西河&period=…` | 人工委托开始时间、现场人、站点恢复时点与全部事件 |
+
+示例数据里西河监测站初始为掉线；`POST /stations/4/status` 可模拟 9:55 恢复，
+已接单的人工委托会保留开始时间并补记站点恢复时点。
 
 ## 约定
 

@@ -15,6 +15,8 @@
       </div>
     </header>
 
+    <ManualSamplingPanel v-if="showManualPanel" />
+
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-label">{{ item.label }}</span>
@@ -104,9 +106,12 @@ import {
   runAction as applyAction,
 } from '@/api/backend-service'
 import type { EntryRow } from '@/data/types'
+import ManualSamplingPanel from '@/views/ManualSamplingPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
+// 监测站点看空态，水质检测看正式来源；其余模块不加载这块跨模块面板。
+const showManualPanel = ['monitor_stn', 'water_quality'].includes(props.moduleKey)
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
 const errorMessage = ref('')
